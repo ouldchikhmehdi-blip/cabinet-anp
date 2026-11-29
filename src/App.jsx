@@ -32,6 +32,8 @@ import IadeGestion from './pages/IadeGestion'
 import IadeApercu from './pages/IadeApercu'
 import IadeAgendaPerso from './pages/IadeAgendaPerso'
 import IadePlanning from './pages/IadePlanning'
+import ProjetCabinet from './pages/ProjetCabinet'
+import { peutLireProjet } from './utils/projetCabinet'
 import './index.css'
 
 // Seules pages ouvertes à un compte IADE (cf. IADE.md). Tout le reste — financier,
@@ -44,7 +46,9 @@ const PAGES_IADE = ['iade-planning', 'iade-mes-conges', 'iade-mes-heures-sup', '
 // IADE.md § 1 et supabase/agent_ia.sql) : la gestion des congés, heures sup et
 // remplaçants, créneaux fermés et synthèse comptable — tous les onglets — et le planning IADE,
 // qu'il peut modifier. Tout le reste lui est fermé, écran ET base.
-const PAGES_AGENT_IA = ['iade-gestion', 'iade-planning']
+// « projet-cabinet » (feuille de route du cabinet de consultation) ouverte le 2026-11-29 :
+// l'agent y écrit à la place de Mehdi (supabase/projet_cabinet.sql).
+const PAGES_AGENT_IA = ['iade-gestion', 'iade-planning', 'projet-cabinet']
 // Synthèse comptable ouverte le 2026-11-24 (demande de Mehdi) : elle ne montre que des
 // congés et heures sup que l'agent lit déjà — aucun droit en base à ajouter.
 const ONGLETS_AGENT_IA = ['conges', 'compteurs', 'hs', 'creneaux', 'rempla', 'synthese']
@@ -244,7 +248,9 @@ export default function App() {
           isAgentIa
         />
         <main style={{ flex: 1, overflow: 'auto', padding: '24px', background: 'var(--color-bg)' }}>
-          {pageAgent === 'iade-planning' ? <IadePlanning /> : <IadeGestion onglets={ONGLETS_AGENT_IA} />}
+          {pageAgent === 'iade-planning' ? <IadePlanning />
+            : pageAgent === 'projet-cabinet' ? <ProjetCabinet />
+              : <IadeGestion onglets={ONGLETS_AGENT_IA} />}
         </main>
       </div>
     )
@@ -318,6 +324,8 @@ export default function App() {
       // Même écran que celui des agents IADE : savoir qui est au bloc concerne
       // autant les MAR que les IADE, et un seul écran évite deux vérités.
       case 'iade-planning':        return <IadePlanning />
+      // Feuille de route du cabinet de consultation : les associés lisent, l'admin écrit.
+      case 'projet-cabinet':   return peutLireProjet(profile) ? <ProjetCabinet /> : <VueGlobale />
       case 'admin-users':      return profile?.role === 'admin' ? <AdminUsers /> : <VueGlobale />
       default:                 return <VueGlobale />
     }
@@ -335,6 +343,7 @@ export default function App() {
         isAdmin={profile?.role === 'admin'}
         isFaiseur={profile?.is_faiseur === true}
         hasInitiales={!!profile?.initiales}
+        peutLireProjet={peutLireProjet(profile)}
         peutGererIade={peutGererIade}
       />
       <main style={{
