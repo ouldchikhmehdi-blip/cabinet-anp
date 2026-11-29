@@ -25,11 +25,11 @@ const agendaItem = { id: 'mon-agenda', label: 'Mon agenda', icon: '📆' }
 const calendrierItem = { id: 'planning-calendrier', label: 'Construction planning', icon: '📅' }
 const suiviItem = { id: 'planning-suivi', label: 'Ouverture du planning', icon: '✅' }
 const parServiceItem = { id: 'planning-par-service', label: 'Planning par service', icon: '📋' }
-// Feuille de route du cabinet de consultation — associés (lecture) et admin (écriture)
-const projetItems = [
-  { section: true, label: 'Cabinet' },
-  { id: 'projet-cabinet', label: 'Feuille de route', icon: '🧭' },
-]
+// Section « Cabinet » — feuille de route du cabinet de consultation (associés en
+// lecture, admin en écriture) et synthèse des CR d'AG (associés seulement).
+const cabinetSection = { section: true, label: 'Cabinet' }
+const projetItem = { id: 'projet-cabinet', label: 'Feuille de route', icon: '🧭' }
+const crAgItem = { id: 'cr-ag', label: "CR d'AG", icon: '📑' }
 const adminItem = { id: 'admin-users', label: 'Comptes', icon: '🔑' }
 
 // Congés IADE — côté gestion (gestionnaire IADE, faiseur, admin)
@@ -57,7 +57,7 @@ const agentIaItems = [
   { id: 'projet-cabinet', label: 'Feuille de route', icon: '🧭' },
 ]
 
-export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasque, sombre, onToggleSombre, isAdmin, isFaiseur, hasInitiales, peutGererIade, peutLireProjet, isIade, isAgentIa }) {
+export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasque, sombre, onToggleSombre, isAdmin, isFaiseur, hasInitiales, peutGererIade, peutLireProjet, peutLireCrAg, isIade, isAgentIa }) {
   const toggleBtn = (active) => ({
     flex: 1,
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -77,7 +77,9 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
     ...(hasInitiales ? [agendaItem] : []),
     ...(isFaiseur ? [suiviItem, calendrierItem, parServiceItem] : []),
     ...(peutGererIade ? iadeGestionItems : []),
-    ...(peutLireProjet ? projetItems : []),
+    ...(peutLireProjet || peutLireCrAg ? [cabinetSection] : []),
+    ...(peutLireProjet ? [projetItem] : []),
+    ...(peutLireCrAg ? [crAgItem] : []),
     ...(isAdmin ? [adminItem] : []),
   ]
 

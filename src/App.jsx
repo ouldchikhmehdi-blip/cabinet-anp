@@ -33,7 +33,9 @@ import IadeApercu from './pages/IadeApercu'
 import IadeAgendaPerso from './pages/IadeAgendaPerso'
 import IadePlanning from './pages/IadePlanning'
 import ProjetCabinet from './pages/ProjetCabinet'
+import CrAg from './pages/CrAg'
 import { peutLireProjet } from './utils/projetCabinet'
+import { peutLireCrAg } from './utils/crAg'
 import './index.css'
 
 // Seules pages ouvertes à un compte IADE (cf. IADE.md). Tout le reste — financier,
@@ -326,6 +328,8 @@ export default function App() {
       case 'iade-planning':        return <IadePlanning />
       // Feuille de route du cabinet de consultation : les associés lisent, l'admin écrit.
       case 'projet-cabinet':   return peutLireProjet(profile) ? <ProjetCabinet /> : <VueGlobale />
+      // Synthèse des CR d'AG : les associés seulement (ni IADE, ni agent IA) — RLS cr_ag.sql.
+      case 'cr-ag':            return peutLireCrAg(profile) ? <CrAg /> : <VueGlobale />
       case 'admin-users':      return profile?.role === 'admin' ? <AdminUsers /> : <VueGlobale />
       default:                 return <VueGlobale />
     }
@@ -344,6 +348,7 @@ export default function App() {
         isFaiseur={profile?.is_faiseur === true}
         hasInitiales={!!profile?.initiales}
         peutLireProjet={peutLireProjet(profile)}
+        peutLireCrAg={peutLireCrAg(profile)}
         peutGererIade={peutGererIade}
       />
       <main style={{
