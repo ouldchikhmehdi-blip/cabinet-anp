@@ -17,6 +17,10 @@
 export const peutLireCrAg = (profile) =>
   !!profile && profile.is_iade !== true && !!profile.initiales
 
+// Qui modifie les textes depuis le site : l'administrateur (Mehdi) seul. La base
+// tranche (policy cr_ag_sections_update) ; ceci ne sert qu'à montrer le bouton.
+export const peutModifierCrAg = (profile) => profile?.role === 'admin' && peutLireCrAg(profile)
+
 const estTexte = (v) => typeof v === 'string' && v.trim() !== ''
 const estListeDeTextes = (v) => Array.isArray(v) && v.every(x => typeof x === 'string')
 
@@ -71,4 +75,56 @@ export function sectionsTrouvees(sections, recherche) {
 export function formatDate(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
   return m ? `${m[3]}/${m[2]}/${m[1]}` : ''
+}
+
+// ---- Édition ----
+
+// Un bloc vide de chaque type, prêt à remplir.
+export function nouveauBloc(t) {
+  if (t === 'h') return { t: 'h', texte: '' }
+  if (t === 'liste') return { t: 'liste', items: [''] }
+  if (t === 'table') return { t: 'table', colonnes: ['', ''], lignes: [['', '']] }
+  return { t: 'p', texte: '' }
+}
+
+const net = (v) => (typeof v === 'string' ? v : '').trim()
+
+// Le brouillon tel qu'il part en base : espaces retirés, lignes de liste vides
+// supprimées, cellules ajustées au nombre de colonnes, blocs vides écartés.
+export function nettoyerBlocs(blocs) {
+  const out = []
+  for (const b of Array.isArray(blocs) ? blocs : []) {
+    if (!b) continue
+    if (b.t === 'p' || b.t === 'h') {
+      const texte = net(b.texte)
+      if (texte) out.push({ t: b.t, texte })
+    } else if (b.t === 'liste') {
+      const items = (b.items ?? []).map(net).filter(Boolean)
+      if (items.length) out.push(b.numerotee ? { t: 'liste', numerotee: true, items } : { t: 'liste', items })
+    } else if (b.t === 'table') {
+      const colonnes = (b.colonnes ?? []).map(net)
+      if (!colonnes.length || colonnes.every(c => !c)) continue
+      const lignes = (b.lignes ?? [])
+        .map(l => colonnes.map((_, j) => net(l?.[j])))
+        .filter(l => l.some(Boolean))
+      out.push({ t: 'table', colonnes, lignes })
+    }
+  }
+  return out
+}
+
+// Vrai si le brouillon diffère de ce qui est en base (une fois nettoyé).
+export function brouillonModifie(section, brouillon) {
+  if (!section || !brouillon) return false
+  return net(brouillon.titre) !== net(section.titre) ||
+    JSON.stringify(nettoyerBlocs(brouillon.blocs)) !== JSON.stringify(nettoyerBlocs(section.blocs))
+}
+
+// Déplace l'élément d'indice i de `pas` (-1 / +1) dans une copie du tableau.
+export function deplacer(liste, i, pas) {
+  const j = i + pas
+  if (j < 0 || j >= liste.length) return liste
+  const copie = [...liste]
+  ;[copie[i], copie[j]] = [copie[j], copie[i]]
+  return copie
 }

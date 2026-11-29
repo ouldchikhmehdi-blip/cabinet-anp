@@ -64,3 +64,59 @@ it('formate une date ISO', () => {
   expect(formatDate('2026-11-29')).toBe('29/11/2026')
   expect(formatDate(null)).toBe('')
 })
+
+import { peutModifierCrAg, nouveauBloc, nettoyerBlocs, brouillonModifie, deplacer } from './crAg'
+
+describe('qui modifie les textes', () => {
+  it('l\'administrateur seul', () => {
+    expect(peutModifierCrAg({ role: 'admin', initiales: 'MOC' })).toBe(true)
+    expect(peutModifierCrAg({ role: 'user', initiales: 'AB' })).toBe(false)
+    expect(peutModifierCrAg({ role: 'admin', is_iade: true, initiales: 'X' })).toBe(false)
+    expect(peutModifierCrAg(null)).toBe(false)
+  })
+})
+
+describe('le nettoyage du brouillon', () => {
+  it('retire les espaces, les points de liste vides et les blocs vides', () => {
+    expect(nettoyerBlocs([
+      { t: 'p', texte: '  Texte.  ' },
+      { t: 'h', texte: '   ' },
+      { t: 'liste', items: ['a', '', '  b ', ''] },
+      { t: 'liste', items: ['', ' '] },
+      { t: 'liste', numerotee: true, items: ['un'] },
+      nouveauBloc('p'),
+    ])).toEqual([
+      { t: 'p', texte: 'Texte.' },
+      { t: 'liste', items: ['a', 'b'] },
+      { t: 'liste', numerotee: true, items: ['un'] },
+    ])
+  })
+
+  it('ajuste les lignes d\'un tableau au nombre de colonnes et retire les lignes vides', () => {
+    expect(nettoyerBlocs([
+      { t: 'table', colonnes: ['A', 'B'], lignes: [['1'], ['', ''], ['2', '3', 'trop']] },
+      { t: 'table', colonnes: ['', ''], lignes: [['x', 'y']] },
+    ])).toEqual([{ t: 'table', colonnes: ['A', 'B'], lignes: [['1', ''], ['2', '3']] }])
+  })
+
+  it('garde une cellule vide dans une ligne remplie (colonne « Remarque » sans remarque)', () => {
+    expect(nettoyerBlocs([{ t: 'table', colonnes: ['Tâche', 'Remarque'], lignes: [['Virements', '']] }])[0].lignes)
+      .toEqual([['Virements', '']])
+  })
+})
+
+describe('les changements non enregistrés', () => {
+  const section = { titre: 'IADE', blocs: [{ t: 'p', texte: 'Texte.' }] }
+  it('ignore ce que le nettoyage efface (espaces, bloc vide ajouté)', () => {
+    expect(brouillonModifie(section, { titre: ' IADE ', blocs: [{ t: 'p', texte: 'Texte. ' }, nouveauBloc('h')] })).toBe(false)
+  })
+  it('voit un changement de texte ou de titre', () => {
+    expect(brouillonModifie(section, { titre: 'IADE', blocs: [{ t: 'p', texte: 'Autre.' }] })).toBe(true)
+    expect(brouillonModifie(section, { titre: 'Équipe IADE', blocs: section.blocs })).toBe(true)
+  })
+})
+
+it('déplace un bloc sans sortir des bornes', () => {
+  expect(deplacer(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
+  expect(deplacer(['a', 'b'], 0, -1)).toEqual(['a', 'b'])
+})
