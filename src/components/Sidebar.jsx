@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { peutQuitter } from '../utils/gardeNavigation'
 
@@ -57,7 +58,30 @@ const agentIaItems = [
   { id: 'projet-cabinet', label: 'Feuille de route', icon: '🧭' },
 ]
 
+// Menu replié (associés seulement) : une colonne d'icônes au lieu de 200 px de libellés.
+// Sur téléphone, le menu déplié mangeait la moitié de l'écran ; replié par défaut
+// sous 700 px, déplié au-delà, puis le dernier choix est gardé dans le navigateur.
+const CLE_REPLIE = 'menuReplie'
+function replieInitial() {
+  if (typeof window === 'undefined') return false
+  const garde = window.localStorage?.getItem(CLE_REPLIE)
+  if (garde === '1' || garde === '0') return garde === '1'
+  return window.matchMedia?.('(max-width: 700px)').matches === true
+}
+
 export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasque, sombre, onToggleSombre, isAdmin, isFaiseur, hasInitiales, peutGererIade, peutLireProjet, peutLireCrAg, isIade, isAgentIa }) {
+  // Les comptes IADE (et l'agent IA) n'ont pas de bouton : sur téléphone, leur menu
+  // passe déjà en bandeau (.iade-shell, index.css), qui s'appuie sur la structure ici.
+  const [replieChoisi, setReplieChoisi] = useState(replieInitial)
+  const replie = !isIade && replieChoisi
+  const basculerReplie = () => {
+    setReplieChoisi(prev => {
+      const suivant = !prev
+      try { window.localStorage.setItem(CLE_REPLIE, suivant ? '1' : '0') } catch { /* stockage indisponible */ }
+      return suivant
+    })
+  }
+
   const toggleBtn = (active) => ({
     flex: 1,
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -70,6 +94,12 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
     cursor: 'pointer',
     transition: 'all 0.15s',
   })
+
+  const boutonReplier = {
+    width: 30, height: 30, padding: 0, fontSize: 16, lineHeight: 1,
+    borderRadius: 'var(--radius-md)', border: '0.5px solid var(--color-border)',
+    background: 'var(--color-bg)', color: 'var(--color-text-secondary)', cursor: 'pointer',
+  }
 
   // Un compte IADE ne voit QUE ses deux entrées — ni financier, ni planning, ni comptes.
   const items = isAgentIa ? agentIaItems : isIade ? iadeAgentItems : [
@@ -100,7 +130,7 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
 
   return (
     <aside style={{
-      width: 'var(--sidebar-width)',
+      width: replie ? 52 : 'var(--sidebar-width)',
       background: 'var(--color-surface)',
       borderRight: '0.5px solid var(--color-border)',
       display: 'flex',
@@ -109,9 +139,16 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
       height: '100vh',
       overflow: 'auto'
     }}>
+      {replie ? (
+        <div style={{ padding: '12px 0 8px', borderBottom: '0.5px solid var(--color-border)', display: 'flex', justifyContent: 'center' }}>
+          <button onClick={basculerReplie} title="Déplier le menu" aria-label="Déplier le menu" aria-expanded={false}
+                  style={boutonReplier}>»</button>
+        </div>
+      ) : (
       <div style={{
         padding: '20px 16px 12px',
-        borderBottom: '0.5px solid var(--color-border)'
+        borderBottom: '0.5px solid var(--color-border)',
+        position: 'relative',
       }}>
         <div style={{
           fontSize: 15,
@@ -124,11 +161,18 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
           color: 'var(--color-text-tertiary)',
           marginTop: 2
         }}>Service Anesthésie Réanimation Millénaire</div>
+        {!isIade && (
+          <button onClick={basculerReplie} title="Replier le menu" aria-label="Replier le menu" aria-expanded
+                  style={{ ...boutonReplier, position: 'absolute', top: 14, right: 10 }}>«</button>
+        )}
       </div>
+      )}
 
       <nav style={{ padding: '8px 0', flex: 1 }}>
         {items.map(item => (
-          item.section ? (
+          item.section ? (replie ? (
+            <div key={`section-${item.label}`} style={{ margin: '8px 12px', borderTop: '0.5px solid var(--color-border)' }} />
+          ) : (
             <div
               key={`section-${item.label}`}
               style={{
@@ -142,7 +186,7 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
             >
               {item.label}
             </div>
-          ) : (
+          )) : (
           <button
             key={item.id}
             onClick={() => !item.disabled && onNavigate(item.id)}
@@ -157,13 +201,15 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
               // empêche le défilement automatique déclenché par le clic du milieu
               if (e.button === 1) e.preventDefault()
             }}
-            title={item.disabled ? undefined : 'Clic du milieu : ouvrir dans une nouvelle fenêtre'}
+            title={replie ? item.label : item.disabled ? undefined : 'Clic du milieu : ouvrir dans une nouvelle fenêtre'}
+            aria-label={replie ? item.label : undefined}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 8,
               width: '100%',
-              padding: item.sub ? '7px 16px 7px 28px' : '8px 16px',
+              justifyContent: replie ? 'center' : undefined,
+              padding: replie ? '9px 0' : item.sub ? '7px 16px 7px 28px' : '8px 16px',
               fontSize: item.sub ? 12 : 13,
               fontWeight: currentPage === item.id ? 500 : 400,
               color: item.disabled
@@ -183,9 +229,9 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
               transition: 'all 0.15s',
             }}
           >
-            <span style={{ fontSize: 14 }}>{item.icon}</span>
-            {item.label}
-            {item.disabled && (
+            <span style={{ fontSize: replie ? 16 : 14 }}>{item.icon}</span>
+            {!replie && item.label}
+            {item.disabled && !replie && (
               <span style={{
                 marginLeft: 'auto',
                 fontSize: 10,
@@ -201,11 +247,11 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
       </nav>
 
       <div style={{
-        padding: '12px 16px',
+        padding: replie ? '10px 6px' : '12px 16px',
         borderTop: '0.5px solid var(--color-border)',
         display: 'flex', flexDirection: 'column', gap: 8
       }}>
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ display: 'flex', flexDirection: replie ? 'column' : 'row', gap: 6 }}>
           {/* Masquer les montants n'a pas de sens pour un compte IADE : aucun montant ne lui est affiché. */}
           {!isIade && (
             <button
@@ -214,7 +260,7 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
               aria-pressed={masque}
               style={toggleBtn(masque)}
             >
-              <span>{masque ? '🙈' : '👁'}</span> Montants
+              <span>{masque ? '🙈' : '👁'}</span>{!replie && ' Montants'}
             </button>
           )}
           <button
@@ -223,7 +269,7 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
             aria-pressed={sombre}
             style={toggleBtn(sombre)}
           >
-            <span>{sombre ? '☀️' : '🌙'}</span> Thème
+            <span>{sombre ? '☀️' : '🌙'}</span>{!replie && ' Thème'}
           </button>
         </div>
         <button
@@ -245,11 +291,13 @@ export default function Sidebar({ currentPage, onNavigate, masque, onToggleMasqu
             width: '100%',
           }}
         >
-          ⎋ Déconnexion
+          ⎋{!replie && ' Déconnexion'}
         </button>
+        {!replie && (
         <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)' }}>
           {isAgentIa ? 'Agent IA · gestion IADE' : isIade ? 'Équipe IADE' : '8 associés · parts égales'}
         </div>
+        )}
       </div>
     </aside>
   )
