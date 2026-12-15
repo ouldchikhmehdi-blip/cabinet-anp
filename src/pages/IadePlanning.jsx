@@ -522,21 +522,27 @@ export default function IadePlanning() {
       </div>
       )}
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: pleinEcran ? 6 : 10 }}>
-        <button style={boutonNav} onClick={() => naviguer(-1)} aria-label="Mois précédent">‹</button>
-        <span style={{
-          fontSize: pleinEcran ? 15 : 14, fontWeight: 600, color: 'var(--color-text)',
-          minWidth: pleinEcran ? 0 : 150, flex: pleinEcran ? 1 : undefined, textAlign: 'center',
-        }}>
-          {moisAnneeFR(new Date(Date.UTC(annee, mois - 1, 1)))}
-          {chargement && pleinEcran && <span style={{ fontWeight: 400, fontSize: 12, color: 'var(--color-text-secondary)' }}> · chargement…</span>}
-        </span>
-        <button style={boutonNav} onClick={() => naviguer(1)} aria-label="Mois suivant">›</button>
+      {/* La ligne passe à la ligne plutôt que de déborder : un associé sur téléphone
+          garde sa barre latérale, la page n'a alors que ~150 px de large, et le bouton
+          « Plein écran » finissait hors de l'écran, à aller chercher en faisant glisser.
+          « ‹ mois › » reste d'un bloc ; le bouton descend dessous s'il ne tient pas. */}
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: pleinEcran ? 'nowrap' : 'wrap', gap: pleinEcran ? 6 : 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: pleinEcran ? 6 : 10, minWidth: 0, flex: pleinEcran ? 1 : '0 1 auto' }}>
+          <button style={{ ...boutonNav, flexShrink: 0 }} onClick={() => naviguer(-1)} aria-label="Mois précédent">‹</button>
+          <span style={{
+            fontSize: pleinEcran ? 15 : 14, fontWeight: 600, color: 'var(--color-text)',
+            minWidth: pleinEcran || estTelephone ? 0 : 150, flex: pleinEcran ? 1 : undefined, textAlign: 'center',
+          }}>
+            {moisAnneeFR(new Date(Date.UTC(annee, mois - 1, 1)))}
+            {chargement && pleinEcran && <span style={{ fontWeight: 400, fontSize: 12, color: 'var(--color-text-secondary)' }}> · chargement…</span>}
+          </span>
+          <button style={{ ...boutonNav, flexShrink: 0 }} onClick={() => naviguer(1)} aria-label="Mois suivant">›</button>
+        </div>
         {chargement && !pleinEcran && <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>chargement…</span>}
         {/* Un seul bouton pour entrer, le même endroit pour sortir. */}
         {pleinEcran ? (
           <button onClick={fermerPleinEcran} aria-label="Quitter le plein écran"
-                  style={{ ...boutonNav, marginLeft: 4, fontWeight: 600 }}>
+                  style={{ ...boutonNav, marginLeft: 4, fontWeight: 600, flexShrink: 0 }}>
             ✕
           </button>
         ) : (
@@ -544,6 +550,7 @@ export default function IadePlanning() {
                   style={{
                     ...boutonNav, marginLeft: 'auto', padding: '6px 12px', fontSize: 13, fontWeight: 600,
                     background: 'var(--color-primary)', border: '0.5px solid var(--color-primary)', color: '#fff',
+                    flexShrink: 0, whiteSpace: 'nowrap',
                   }}>
             Plein écran
           </button>
