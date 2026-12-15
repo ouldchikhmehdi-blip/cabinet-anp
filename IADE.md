@@ -948,6 +948,22 @@ de 5h du mini PC (`publier-dropbox.sh`).
   grille vers la droite »), pas une hypothèse. Absente sur ordinateur, où la grille est
   déjà complète : un seul drapeau, `vueComplete = !estTelephone || vueEquipe`, décide
   des colonnes rendues et des deux colonnes de queue.
+- **Bouton « Plein écran »** — ajouté le 2026-12-15 à la demande de Mehdi : sur
+  téléphone, le bandeau des onglets, le titre, le texte d'explication et la légende
+  occupaient la moitié de l'écran, et l'on ne voyait que quatre jours du planning. Le
+  bouton, à droite des flèches du mois, passe la page **par-dessus tout le reste**
+  (`position: fixed`, zIndex 40 — sous les fenêtres d'édition à 50, rendues dans la même
+  page) : il ne reste qu'une barre compacte (‹ mois ›, ✕), la bascule « Mon planning /
+  Tous les IADE » et le sélecteur **sur une seule ligne**, et la grille, qui prend
+  **toute la hauteur restante** au lieu de ses `70dvh`. En vue « Mon planning », la
+  colonne s'étire sur la largeur et le texte passe à 14 px (cases de 44 px) ; en vue
+  équipe la taille reste compacte. On change de mois **sans sortir** de la vue.
+  Là où le navigateur le permet (Android, ordinateur), le bouton demande aussi le
+  **plein écran du navigateur** (barre d'adresse cachée) ; Safari sur iPhone ne
+  l'accorde pas à une page web, la vue plein écran de la page suffit alors. Sorties :
+  ✕, Échap (sauf si un éditeur de case est ouvert : Échap est à lui), et le geste
+  « retour » d'Android, qui quitte le plein écran du navigateur — la vue se referme
+  avec lui (`fullscreenchange`). Un seul drapeau, `pleinEcran`, dans `IadePlanning.jsx`.
 - **Numéro de semaine ISO dans la case du lundi** (`S38`, en petit à droite de la date) —
   ajouté le 2026-09-11 : le planning se discute par semaine, le numéro évite de les
   recompter. Il se pose sur le **premier jour affiché de chaque semaine** : c'est le lundi

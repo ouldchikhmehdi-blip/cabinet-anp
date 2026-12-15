@@ -116,6 +116,19 @@ function useEcranTelephone() {
   return petit
 }
 
+// Plein écran du NAVIGATEUR (barre d'adresse cachée) : un bonus là où il existe —
+// Android et ordinateur. Safari sur iPhone ne l'accorde pas à une page web ; la vue
+// plein écran de la page (position fixe par-dessus le menu) suffit alors à elle seule.
+function entrerPleinEcranNavigateur() {
+  const el = typeof document !== 'undefined' ? document.documentElement : null
+  if (el?.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {})
+}
+function quitterPleinEcranNavigateur() {
+  if (typeof document !== 'undefined' && document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {})
+  }
+}
+
 export default function IadePlanning() {
   const { profile } = useAuth()
   // Un compte IADE ne voit pas les créneaux en moins. Par défaut on ne les montre
@@ -162,6 +175,38 @@ export default function IadePlanning() {
   // veut — savoir qui travaille. Elle ne sert à rien sur ordinateur, où la grille
   // est déjà entière.
   const [vueEquipe, setVueEquipe] = useState(false)
+  // Vue plein écran (demande de Mehdi, 2026-12-15) : sur téléphone, le menu, le titre,
+  // le texte et la légende mangeaient la moitié de l'écran — on ne voyait plus que
+  // quelques jours du planning. Un bouton ne garde que la grille et la navigation.
+  const [pleinEcran, setPleinEcran] = useState(false)
+
+  function ouvrirPleinEcran() {
+    setPleinEcran(true)
+    entrerPleinEcranNavigateur()
+  }
+  function fermerPleinEcran() {
+    setPleinEcran(false)
+    quitterPleinEcranNavigateur()
+  }
+
+  // Sortie : Échap sur ordinateur ; sur Android, le geste « retour » quitte le plein
+  // écran du navigateur — la vue se referme avec lui, sinon il faudrait sortir deux fois.
+  // Quand l'éditeur d'une case est ouvert, Échap est à lui : il ne ferme que l'éditeur.
+  const fenetreOuverte = edition !== null || editionHs !== null
+  useEffect(() => {
+    if (!pleinEcran || fenetreOuverte) return
+    const surTouche = (e) => {
+      if (e.key === 'Escape') { setPleinEcran(false); quitterPleinEcranNavigateur() }
+    }
+    window.addEventListener('keydown', surTouche)
+    return () => window.removeEventListener('keydown', surTouche)
+  }, [pleinEcran, fenetreOuverte])
+  useEffect(() => {
+    if (!pleinEcran) return
+    const surSortieNavigateur = () => { if (!document.fullscreenElement) setPleinEcran(false) }
+    document.addEventListener('fullscreenchange', surSortieNavigateur)
+    return () => document.removeEventListener('fullscreenchange', surSortieNavigateur)
+  }, [pleinEcran])
 
   useEffect(() => {
     let vivant = true
@@ -361,16 +406,28 @@ export default function IadePlanning() {
     borderRadius: 'var(--radius-md)',
     padding: 16,
   }
-  const boutonNav = {
-    padding: '4px 10px', fontSize: 12, borderRadius: 'var(--radius-md)',
-    border: '0.5px solid var(--color-border)', background: 'var(--color-bg)',
-    color: 'var(--color-text)', cursor: 'pointer',
-  }
+  // En plein écran, les flèches du mois sont faites pour le pouce : on y change de
+  // mois sans sortir de la vue.
+  const boutonNav = pleinEcran
+    ? {
+        padding: '8px 16px', fontSize: 18, lineHeight: 1, borderRadius: 'var(--radius-md)',
+        border: '0.5px solid var(--color-border)', background: 'var(--color-surface)',
+        color: 'var(--color-text)', cursor: 'pointer',
+      }
+    : {
+        padding: '4px 10px', fontSize: 12, borderRadius: 'var(--radius-md)',
+        border: '0.5px solid var(--color-border)', background: 'var(--color-bg)',
+        color: 'var(--color-text)', cursor: 'pointer',
+      }
+  // Plein écran sur UNE colonne (« Mon planning ») : la colonne s'étire sur toute la
+  // largeur, il y a la place d'écrire plus gros. En vue équipe, on garde la taille
+  // compacte — la grille est déjà trop large pour l'écran.
+  const grand = pleinEcran && !vueComplete
   // Un peu plus étroit qu'avant : chaque IADE occupe maintenant deux colonnes,
   // il faut bien les loger sans que le mois parte trop loin sur la droite.
   const cellule = {
     border: '0.5px solid var(--color-border)', padding: '0 2px',
-    minWidth: 98, height: 36, textAlign: 'center', fontSize: 11,
+    minWidth: 98, height: grand ? 44 : 36, textAlign: 'center', fontSize: grand ? 14 : 11,
   }
 
   const enTete = {
@@ -427,8 +484,21 @@ export default function IadePlanning() {
 
   const vide = !chargement && !erreur && joursTries.length === 0
 
+  // Plein écran : la page passe PAR-DESSUS tout le reste (menu, bandeau du haut sur
+  // téléphone) en position fixe, et la grille prend toute la hauteur qui reste au
+  // lieu de ses 70 % habituels. zIndex 40 : sous les fenêtres d'édition (50), qui
+  // sont rendues dans cette même page et doivent rester au-dessus de la grille.
+  const racine = pleinEcran
+    ? {
+        position: 'fixed', inset: 0, zIndex: 40, height: '100dvh', boxSizing: 'border-box',
+        display: 'flex', flexDirection: 'column', gap: 8,
+        padding: estTelephone ? '8px 6px' : 12, background: 'var(--color-bg)',
+      }
+    : { display: 'flex', flexDirection: 'column', gap: 16 }
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={racine}>
+      {!pleinEcran && (
       <div>
         <h1 style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text)', margin: 0 }}>
           Planning IADE
@@ -450,22 +520,46 @@ export default function IadePlanning() {
           )}
         </p>
       </div>
+      )}
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button style={boutonNav} onClick={() => naviguer(-1)}>‹</button>
-        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)', minWidth: 150, textAlign: 'center' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: pleinEcran ? 6 : 10 }}>
+        <button style={boutonNav} onClick={() => naviguer(-1)} aria-label="Mois précédent">‹</button>
+        <span style={{
+          fontSize: pleinEcran ? 15 : 14, fontWeight: 600, color: 'var(--color-text)',
+          minWidth: pleinEcran ? 0 : 150, flex: pleinEcran ? 1 : undefined, textAlign: 'center',
+        }}>
           {moisAnneeFR(new Date(Date.UTC(annee, mois - 1, 1)))}
+          {chargement && pleinEcran && <span style={{ fontWeight: 400, fontSize: 12, color: 'var(--color-text-secondary)' }}> · chargement…</span>}
         </span>
-        <button style={boutonNav} onClick={() => naviguer(1)}>›</button>
-        {chargement && <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>chargement…</span>}
+        <button style={boutonNav} onClick={() => naviguer(1)} aria-label="Mois suivant">›</button>
+        {chargement && !pleinEcran && <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>chargement…</span>}
+        {/* Un seul bouton pour entrer, le même endroit pour sortir. */}
+        {pleinEcran ? (
+          <button onClick={fermerPleinEcran} aria-label="Quitter le plein écran"
+                  style={{ ...boutonNav, marginLeft: 4, fontWeight: 600 }}>
+            ✕
+          </button>
+        ) : (
+          <button onClick={ouvrirPleinEcran}
+                  style={{
+                    ...boutonNav, marginLeft: 'auto', padding: '6px 12px', fontSize: 13, fontWeight: 600,
+                    background: 'var(--color-primary)', border: '0.5px solid var(--color-primary)', color: '#fff',
+                  }}>
+            Plein écran
+          </button>
+        )}
       </div>
 
       {/* Téléphone : « Mon planning » (une colonne, rien à zoomer) ou « Tous les
           IADE » (la grille entière, qu'on fait glisser). Absente sur ordinateur, où
           la grille est déjà complète. */}
+      {/* En plein écran, la bascule et le sélecteur tiennent sur UNE ligne : chaque
+          ligne gagnée, c'est un jour de plus à l'écran. Hors plein écran, `contents`
+          laisse la mise en page d'avant intacte. */}
+      <div style={pleinEcran ? { display: 'flex', alignItems: 'center', gap: 6 } : { display: 'contents' }}>
       {estTelephone && colonnes.length > 1 && (
         <div style={{
-          display: 'flex', alignSelf: 'flex-start',
+          display: 'flex', alignSelf: 'flex-start', flexShrink: 0,
           border: '0.5px solid var(--color-border)', borderRadius: 'var(--radius-md)',
           overflow: 'hidden',
         }}>
@@ -473,7 +567,7 @@ export default function IadePlanning() {
             <button key={libelle} onClick={() => setVueEquipe(valeur)}
                     aria-pressed={vueEquipe === valeur}
                     style={{
-                      padding: '8px 14px', fontSize: 13, border: 'none', cursor: 'pointer',
+                      padding: pleinEcran ? '8px 10px' : '8px 14px', fontSize: 13, border: 'none', cursor: 'pointer',
                       fontWeight: vueEquipe === valeur ? 600 : 400,
                       background: vueEquipe === valeur ? 'var(--color-primary)' : 'var(--color-surface)',
                       color: vueEquipe === valeur ? '#fff' : 'var(--color-text-secondary)',
@@ -484,7 +578,7 @@ export default function IadePlanning() {
         </div>
       )}
 
-      {estTelephone && vueEquipe && (
+      {estTelephone && vueEquipe && !pleinEcran && (
         <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
           Faites glisser la grille vers la droite pour parcourir l'équipe. La colonne des
           dates reste à gauche. Pour lire votre seule colonne sans rien faire glisser,
@@ -496,11 +590,11 @@ export default function IadePlanning() {
           présélectionnée, le sélecteur ne sert qu'à aller voir un collègue. Le 16 px
           d'index.css sur les `select` de `.iade-shell` évite le zoom automatique d'iOS. */}
       {estTelephone && !vueEquipe && colonnes.length > 1 && (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          Planning de
-          <select value={colonneAffichee ?? ''} onChange={e => setColonneChoisie(e.target.value)}
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--color-text-secondary)', flex: pleinEcran ? 1 : undefined, minWidth: 0 }}>
+          {!pleinEcran && 'Planning de'}
+          <select aria-label="Planning de" value={colonneAffichee ?? ''} onChange={e => setColonneChoisie(e.target.value)}
                   style={{
-                    flex: 1, padding: '8px 10px', borderRadius: 'var(--radius-md)',
+                    flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 'var(--radius-md)',
                     border: '0.5px solid var(--color-border)', background: 'var(--color-surface)',
                     color: 'var(--color-text)', fontWeight: 600,
                   }}>
@@ -512,6 +606,7 @@ export default function IadePlanning() {
           </select>
         </label>
       )}
+      </div>
 
       {erreur && (
         <div style={{ ...carte, borderColor: COULEUR_CONGE, color: COULEUR_CONGE, fontSize: 13 }}>
@@ -549,7 +644,11 @@ export default function IadePlanning() {
            visible et on se retrouvait avec deux défilements verticaux imbriqués. Le
            `.iade-shell` est déjà en `100dvh` pour la même raison (cf. index.css). */}
       {joursTries.length > 0 && (
-        <div style={{ ...carte, padding: 0, overflow: 'auto', maxHeight: '70dvh' }}>
+        <div style={pleinEcran
+          // En plein écran, la grille prend toute la hauteur restante (`minHeight: 0`
+          // pour qu'un enfant flex accepte de défiler au lieu de pousser la page).
+          ? { ...carte, padding: 0, overflow: 'auto', flex: 1, minHeight: 0 }
+          : { ...carte, padding: 0, overflow: 'auto', maxHeight: '70dvh' }}>
           <table style={{ borderCollapse: 'collapse', width: '100%' }}>
             {/* En-tête sur deux lignes, comme le fichier : le nom de l'IADE
                 coiffe SA colonne d'horaires ET sa colonne « Congé / HS ». */}
@@ -783,8 +882,9 @@ export default function IadePlanning() {
         </div>
       )}
 
-      {/* ── Légende : les mêmes couleurs que le fichier Excel ── */}
-      {joursTries.length > 0 && (
+      {/* ── Légende : les mêmes couleurs que le fichier Excel ──
+           Absente en plein écran : la place va au planning. */}
+      {joursTries.length > 0 && !pleinEcran && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 11, color: 'var(--color-text-secondary)' }}>
           {Object.entries(POSTES).map(([cle, p]) => (
             <span key={cle} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
