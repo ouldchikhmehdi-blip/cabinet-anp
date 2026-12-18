@@ -989,8 +989,8 @@ de 5h du mini PC (`publier-dropbox.sh`).
   - Les numéros de départ suivent l'ordre des derniers **très grands week-ends** de
     l'ancienne rotation (du jeudi au mardi). Chacun retrouve le sien 6 semaines après
     le précédent (cf. `DEPART_V3` dans `prolonger_planning.py`).
-- **Poste « NC »** (7h30-17h30, nouvelle trame) — ajouté le 2026-12-18. Couleur framboise
-  `#C2185B`, la même dans `POSTES` (`iadePlanning.js`) et dans `convertir_mois.py`.
+- **Poste « NC »** (7h30-17h30, nouvelle trame) — ajouté le 2026-12-18. Même bleu que
+  le bloc A (`#3E7CB1`, choix de Mehdi), dans `POSTES` (`iadePlanning.js`) et dans `convertir_mois.py`.
   - `posteDepuisTexte` le lit **après** A : « 7h30-13h A Dr Pissas ou NC » (septembre
     2026) reste une case de bloc A.
   - La contrainte `iade_planning_modifs_poste_check` accepte `NC`, pour que la gestion

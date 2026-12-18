@@ -17,7 +17,7 @@ export const POSTES = {
   RENFORT: { libelle: 'Renfort',   couleur: '#1F9E9E' },
   // NC : poste de 7h30 de la nouvelle trame (15/03/2027). Même couleur que
   // POSTES["NC"] dans convertir_mois.py.
-  NC:      { libelle: 'NC',        couleur: '#C2185B' },
+  NC:      { libelle: 'NC',        couleur: '#3E7CB1' }, // même bleu que le bloc A
   OFF:     { libelle: 'OFF / repos', couleur: '#C9C7BF' },
 }
 
