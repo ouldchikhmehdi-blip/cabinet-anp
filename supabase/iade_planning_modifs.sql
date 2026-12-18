@@ -56,7 +56,7 @@ create table if not exists public.iade_planning_modifs (
   constraint iade_planning_modifs_kind_check
     check (kind in ('full', 'split', 'matin', 'aprem', 'off')),
   constraint iade_planning_modifs_poste_check
-    check (poste is null or poste in ('A', 'B', 'CPRE', 'VISC', 'RENFORT', 'OFF')),
+    check (poste is null or poste in ('A', 'B', 'CPRE', 'VISC', 'RENFORT', 'NC', 'OFF')),
   constraint iade_planning_modifs_statut_check
     check (statut in ('active', 'annulee')),
   -- La forme et les textes vont ensemble : une journée pleine sans texte, ou un
@@ -133,3 +133,9 @@ revoke all on public.iade_planning_modifs from public, anon;
 grant select, insert, update on public.iade_planning_modifs to authenticated;
 
 -- Ordre d'exécution : après iade_planning.sql (même lecteurs, même helpers).
+
+-- ── 2026-12-18 : poste « NC » (nouvelle trame du 15/03/2027) ─────────────────
+-- Base déjà créée : remplacer la contrainte pour accepter 'NC'.
+alter table public.iade_planning_modifs drop constraint if exists iade_planning_modifs_poste_check;
+alter table public.iade_planning_modifs add constraint iade_planning_modifs_poste_check
+  check (poste is null or poste in ('A', 'B', 'CPRE', 'VISC', 'RENFORT', 'NC', 'OFF'));

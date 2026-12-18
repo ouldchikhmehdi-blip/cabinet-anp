@@ -978,6 +978,30 @@ de 5h du mini PC (`publier-dropbox.sh`).
   **en rouge** (raison au survol), est peinte en rouge avec commentaire dans le fichier
   Dropbox et écrite en `⚠ rotation` dans le journal — sans bloquer la publication.
   Une semaine à cheval sur deux onglets garde la « Sem » de l'onglet précédent.
+- **Nouvelle rotation au lundi 15/03/2027** — préparée le 2026-12-18 à la demande de
+  Mehdi, avec le planning prolongé jusqu'au vendredi 17/09/2027.
+  - La trame passe à **7 semaines** : celle du fichier partagé
+    `Iade/Rotation_7_IADE_Pauline_v3.xlsx`.
+  - Sébastien entre dans la rotation. Pauline arrive dans une **8ᵉ colonne**, fixe
+    (« Sem P »), vide avant le 15/03.
+  - La semaine de bascule redistribue les numéros exprès : ce n'est pas une alerte.
+    `convertir_mois.py` contrôle ensuite le cycle 7 → 1.
+  - Les numéros de départ suivent l'ordre des derniers **très grands week-ends** de
+    l'ancienne rotation (du jeudi au mardi). Chacun retrouve le sien 6 semaines après
+    le précédent (cf. `DEPART_V3` dans `prolonger_planning.py`).
+- **Poste « NC »** (7h30-17h30, nouvelle trame) — ajouté le 2026-12-18. Couleur framboise
+  `#C2185B`, la même dans `POSTES` (`iadePlanning.js`) et dans `convertir_mois.py`.
+  - `posteDepuisTexte` le lit **après** A : « 7h30-13h A Dr Pissas ou NC » (septembre
+    2026) reste une case de bloc A.
+  - La contrainte `iade_planning_modifs_poste_check` accepte `NC`, pour que la gestion
+    puisse corriger une telle case (migration en fin de `iade_planning_modifs.sql`).
+- **Lundi « Renfort fibro » puis viscéral** — ajouté le 2026-12-18. La personne de Sem 1
+  fait le renfort fibro avant son viscéral de 8h-19h.
+  - Sa case est une journée coupée : matin « Renfort fibro » (turquoise Renfort, sans
+    heure, à la demande de Mehdi), après-midi « 8h-19h Visc » (orange).
+  - L'écran la peint en deux couleurs, comme les autres journées coupées.
+  - L'agenda de l'IADE reçoit un événement « Renfort fibro » sur la journée entière,
+    plus son viscéral de 8h à 19h.
 - Sur les fonds jaunes, l'encre est **imposée en sombre** (`#2C2C2A`) : le jaune ne change
   pas avec le thème, le texte ne doit pas changer non plus — en mode sombre,
   `var(--color-text)` y devenait illisible.

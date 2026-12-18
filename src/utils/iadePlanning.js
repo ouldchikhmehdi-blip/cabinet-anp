@@ -15,6 +15,9 @@ export const POSTES = {
   CPRE:    { libelle: 'CPRE',      couleur: '#8E5AA8' },
   VISC:    { libelle: 'Viscérale', couleur: '#E07B22' },
   RENFORT: { libelle: 'Renfort',   couleur: '#1F9E9E' },
+  // NC : poste de 7h30 de la nouvelle trame (15/03/2027). Même couleur que
+  // POSTES["NC"] dans convertir_mois.py.
+  NC:      { libelle: 'NC',        couleur: '#C2185B' },
   OFF:     { libelle: 'OFF / repos', couleur: '#C9C7BF' },
 }
 
@@ -97,6 +100,8 @@ export function posteDepuisTexte(texte) {
   if (u.includes('RENFOR')) return 'RENFORT'
   if (u.startsWith('OFF')) return 'OFF'
   if (/\bA\b/.test(u)) return 'A'
+  // NC APRÈS A : « 7h30-13h A Dr Pissas ou NC » (septembre 2026) est une case de bloc A.
+  if (/\bNC\b/.test(u)) return 'NC'
   if (/\bB\b/.test(u)) return 'B'
   return null
 }
@@ -166,7 +171,7 @@ export function semaineISO(iso) {
 // Le poste tel que le fichier l'écrit dans une case : « 8h-18h B », « CPRE »,
 // « 10h-20h Viscérale ». C'est ce texte que `posteDepuisTexte` (et le script
 // Excel) relit — écrire autre chose ferait une case sans couleur.
-export const LIBELLE_POSTE_CASE = { A: 'A', B: 'B', CPRE: 'CPRE', VISC: 'Viscérale', RENFORT: 'Renfort' }
+export const LIBELLE_POSTE_CASE = { A: 'A', B: 'B', CPRE: 'CPRE', VISC: 'Viscérale', RENFORT: 'Renfort', NC: 'NC' }
 
 const compacter = (t) => (t ?? '').replace(/\s+/g, ' ').trim()
 
@@ -319,7 +324,8 @@ export function resumeCase(c) {
 
 // ── Semaine de rotation ──────────────────────────────────────────────────────
 // Ajouté le 2026-10-09. Chaque IADE suit une trame de semaines qui tourne d'un cran
-// par semaine (« Sem 1 » … « Sem 6 », « Sem P » hors rotation). Le fichier source
+// par semaine (« Sem 1 » … « Sem 6 », « Sem 7 » depuis le 15/03/2027, « Sem P » hors
+// rotation). Le fichier source
 // l'écrit au-dessus de chaque bloc de semaine ; convertir_mois.py la reprend dans le
 // miroir (`sem`) et la contrôle (`sem_alerte` : null quand tout va bien).
 

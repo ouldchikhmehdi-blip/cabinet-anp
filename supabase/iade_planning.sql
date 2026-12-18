@@ -22,7 +22,7 @@ create table if not exists public.iade_planning (
   rang        smallint not null default 0, -- ordre des colonnes dans le fichier
   matin       text,
   apres_midi  text,
-  poste       text,                      -- A | B | CPRE | VISC | RENFORT | OFF
+  poste       text,                      -- A | B | CPRE | VISC | RENFORT | NC | OFF
   note        text,                      -- « Congé CP », « +10h »… (n'efface jamais le poste)
   -- Horodatage du passage qui a écrit la ligne. Il permet de republier par
   -- fusion, puis de supprimer ce que le fichier ne contient plus (colonne

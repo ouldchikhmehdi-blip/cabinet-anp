@@ -83,6 +83,19 @@ describe('poste lu dans le libellé', () => {
     expect(posteDepuisTexte('8h-19h Viscérale')).toBe('VISC')
     expect(posteDepuisTexte('13-18h Renfort A/B')).toBe('RENFORT')
     expect(posteDepuisTexte('OFF')).toBe('OFF')
+    expect(posteDepuisTexte('7h30-17h30 NC')).toBe('NC')
+  })
+
+  it('garde en bloc A une case de bloc A qui cite la salle NC', () => {
+    expect(posteDepuisTexte('7h30-13h A Dr Pissas ou NC')).toBe('A')
+  })
+
+  it('peint en deux couleurs le lundi « Renfort fibro » puis viscéral', () => {
+    expect(moitiesCase({ kind: 'split', matin: 'Renfort fibro', apres_midi: '8h-19h Viscérale', poste: 'RENFORT' }))
+      .toEqual([
+        { texte: 'Renfort fibro', poste: 'RENFORT' },
+        { texte: '8h-19h Viscérale', poste: 'VISC' },
+      ])
   })
 
   it('ne devine rien sur un libellé muet', () => {
